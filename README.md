@@ -76,4 +76,28 @@ Request logs include only `X-Request-ID`, `Content-Type`, and `User-Agent`. `Aut
 
 ## Verification
 
-The Compose image build runs `mvn clean verify`: Mockito unit tests cover service operations, and MockMvc integration tests against H2 cover validation, persistence, security, batch limits, and the OpenAPI contract. The CI workflow repeats this on pushes and pull requests. For manual evidence, capture the Swagger UI, a successful employee response, and `/actuator/health`.
+The Compose image build runs `mvn clean verify`: Mockito unit tests cover service operations, and MockMvc integration tests against H2 cover validation, persistence, security, batch limits, and the OpenAPI contract. The CI workflow repeats this on pushes and pull requests.
+
+### Runtime evidence
+
+These screenshots show the `beta` environment running locally. Select an image to view its original resolution.
+
+**Docker Compose:** MySQL and the Java API are running, with port 8080 exposed.
+
+<a href="docs/evidence/docker-services-running.png"><img src="docs/evidence/docker-services-running.png" alt="Docker Desktop showing the MySQL and API containers running" width="900"></a>
+
+**OpenAPI:** Swagger UI lists the employee endpoints.
+
+<a href="docs/evidence/swagger-api.png"><img src="docs/evidence/swagger-api.png" alt="Swagger UI showing the employee API endpoints" width="900"></a>
+
+**Employee lookup:** `GET /employees/{id}` returns HTTP 200 and the employee JSON.
+
+<a href="docs/evidence/get-employee-200.png"><img src="docs/evidence/get-employee-200.png" alt="Successful employee lookup with HTTP 200" width="900"></a>
+
+**Partial-name search:** `GET /employees/search?name=ana` returns HTTP 200 with a matching employee.
+
+<a href="docs/evidence/search-employees-200.png"><img src="docs/evidence/search-employees-200.png" alt="Partial-name search returning Ana with HTTP 200" width="900"></a>
+
+**Missing employee:** `GET /employees/{id}` returns the structured HTTP 404 error for an unknown ID.
+
+<a href="docs/evidence/get-employee-404.png"><img src="docs/evidence/get-employee-404.png" alt="Structured employee-not-found response with HTTP 404" width="900"></a>
