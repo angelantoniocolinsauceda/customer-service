@@ -59,6 +59,10 @@ class EmployeeApiIntegrationTest {
     @Test void updateChangesOnlyProvidedFieldsAndKeepsCreationTimestamp() throws Exception {
         EmployeeResponse created = create(employee("Ana", "Garcia"));
         String id = created.id();
+        String beforeBody = mvc.perform(get("/employees/{id}", id))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        EmployeeResponse before = mapper.readValue(beforeBody, EmployeeResponse.class);
 
         String updatedBody = mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("position", "Manager", "active", false))))
@@ -68,7 +72,7 @@ class EmployeeApiIntegrationTest {
         assertEquals("Manager", updated.position());
         assertFalse(updated.active());
         assertEquals("Ana", updated.firstName());
-        assertEquals(created.createdAt(), updated.createdAt());
+        assertEquals(before.createdAt(), updated.createdAt());
         String persistedBody = mvc.perform(get("/employees/{id}", id))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         EmployeeResponse persisted = mapper.readValue(persistedBody, EmployeeResponse.class);
