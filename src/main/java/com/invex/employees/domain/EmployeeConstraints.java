@@ -18,6 +18,8 @@ public final class EmployeeConstraints {
     public static final String BIRTH_DATE_PATTERN = "dd-MM-yyyy";
     /** Rejects values containing only whitespace during partial updates. */
     public static final String NON_BLANK_PATTERN = ".*\\S.*";
+    /** Canonical 36-character UUID accepted in employee resource paths. */
+    public static final String UUID_PATTERN = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
     private EmployeeConstraints() { }
 }

@@ -20,6 +20,7 @@ import com.invex.employees.exception.ApiError;
 import java.util.List;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -60,10 +61,13 @@ public class EmployeeController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Employee found",
                     content = @Content(schema = @Schema(implementation = EmployeeResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Malformed employee UUID",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Employee not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public EmployeeResponse findById(@Parameter(description = "Employee ID", example = "1") @PathVariable Long id) {
+    public EmployeeResponse findById(@Parameter(description = "Employee UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+                                     @Pattern(regexp = EmployeeConstraints.UUID_PATTERN) @PathVariable String id) {
         return service.findById(id);
     }
 
@@ -104,12 +108,13 @@ public class EmployeeController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Employee updated",
                     content = @Content(schema = @Schema(implementation = EmployeeResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Invalid update",
+            @ApiResponse(responseCode = "400", description = "Invalid update or malformed employee UUID",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Employee not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public EmployeeResponse update(@Parameter(description = "Employee ID", example = "1") @PathVariable Long id,
+    public EmployeeResponse update(@Parameter(description = "Employee UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+                                   @Pattern(regexp = EmployeeConstraints.UUID_PATTERN) @PathVariable String id,
                                    @Valid @RequestBody EmployeeUpdateRequest request) {
         return service.update(id, request);
     }
@@ -119,10 +124,13 @@ public class EmployeeController {
     @Operation(summary = "Delete employee")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Employee deleted"),
+            @ApiResponse(responseCode = "400", description = "Malformed employee UUID",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Employee not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public ResponseEntity<Void> delete(@Parameter(description = "Employee ID", example = "1") @PathVariable Long id) {
+    public ResponseEntity<Void> delete(@Parameter(description = "Employee UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+                                       @Pattern(regexp = EmployeeConstraints.UUID_PATTERN) @PathVariable String id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }

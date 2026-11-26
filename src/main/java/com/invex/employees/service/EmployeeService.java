@@ -30,7 +30,7 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public EmployeeResponse findById(Long id) { return mapper.toResponse(findEntity(id)); }
+    public EmployeeResponse findById(String id) { return mapper.toResponse(findEntity(id)); }
 
     @Transactional(readOnly = true)
     public List<EmployeeResponse> search(String name) {
@@ -45,16 +45,16 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeResponse update(Long id, EmployeeUpdateRequest request) {
+    public EmployeeResponse update(String id, EmployeeUpdateRequest request) {
         Employee employee = findEntity(id);
         mapper.applyUpdate(employee, request);
         return mapper.toResponse(repository.save(employee));
     }
 
     @Transactional
-    public void delete(Long id) { repository.delete(findEntity(id)); }
+    public void delete(String id) { repository.delete(findEntity(id)); }
 
-    private Employee findEntity(Long id) {
+    private Employee findEntity(String id) {
         return repository.findById(id).orElseThrow(() -> new EmployeeNotFoundException(id));
     }
 }

@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS employees (
-    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL,
     middle_name VARCHAR(100),
     paternal_surname VARCHAR(100) NOT NULL,

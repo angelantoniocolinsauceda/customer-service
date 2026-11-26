@@ -6,19 +6,21 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.EntityListeners;
 import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.Table;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import org.hibernate.annotations.GenericGenerator;
 
 @Entity
 @Table(name = "employees")
 @EntityListeners(AuditingEntityListener.class)
 public class Employee {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(generator = "uuid")
+    @GenericGenerator(name = "uuid", strategy = "org.hibernate.id.UUIDGenerator")
+    @Column(nullable = false, updatable = false, length = 36)
+    private String id;
 
     @Column(nullable = false, length = EmployeeConstraints.MAX_NAME_LENGTH)
     private String firstName;
@@ -57,7 +59,7 @@ public class Employee {
         this.active = active;
     }
 
-    public Long getId() { return id; }
+    public String getId() { return id; }
     public String getFirstName() { return firstName; }
     public String getMiddleName() { return middleName; }
     public String getPaternalSurname() { return paternalSurname; }

@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 @Schema(description = "Employee returned by the API")
-public record EmployeeResponse(@Schema(description = "Generated employee ID", example = "1") Long id,
+public record EmployeeResponse(@Schema(description = "Generated UUID identifier", example = "550e8400-e29b-41d4-a716-446655440000") String id,
                                String firstName, String middleName, String paternalSurname,
                                String maternalSurname, Integer age, String sex,
                                @Schema(description = "Birth date in dd-MM-yyyy format", type = "string", example = "01-01-1996")
