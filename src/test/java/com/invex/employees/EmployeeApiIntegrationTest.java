@@ -50,6 +50,14 @@ class EmployeeApiIntegrationTest {
         mvc.perform(get("/employees")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
     }
 
+    @Test void createsTypedBatch() throws Exception {
+        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                .content("[" + EMPLOYEE + "," + EMPLOYEE.replace("Ana", "Luis") + "]"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[1].firstName").value("Luis"));
+    }
+
     @Test void rejectsInvalidDateAndEmptyUpdate() throws Exception {
         mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(EMPLOYEE.replace("01-01-1996", "1996-01-01"))).andExpect(status().isBadRequest());

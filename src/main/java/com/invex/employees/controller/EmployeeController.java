@@ -1,10 +1,9 @@
 package com.invex.employees.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.invex.employees.dto.EmployeeCreateRequest;
 import com.invex.employees.dto.EmployeeResponse;
 import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.service.EmployeeService;
-import com.invex.employees.validation.EmployeeRequestParser;
 import io.swagger.v3.oas.annotations.Operation;
 import java.net.URI;
 import java.util.List;
@@ -24,11 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/employees")
 public class EmployeeController {
     private final EmployeeService service;
-    private final EmployeeRequestParser requestParser;
 
-    public EmployeeController(EmployeeService service, EmployeeRequestParser requestParser) {
+    public EmployeeController(EmployeeService service) {
         this.service = service;
-        this.requestParser = requestParser;
     }
 
     @GetMapping
@@ -44,9 +41,9 @@ public class EmployeeController {
 
     @PostMapping
     @Operation(summary = "Create one employee or a batch of employees", description = "Accepts one JSON object or an array of up to 100 objects. The batch is atomic.")
-    public ResponseEntity<?> create(@RequestBody JsonNode body) {
-        List<EmployeeResponse> created = service.create(requestParser.parse(body));
-        if (body.isObject()) {
+    public ResponseEntity<?> create(@Valid @RequestBody EmployeeCreateRequest request) {
+        List<EmployeeResponse> created = service.create(request.employees());
+        if (request.single()) {
             return ResponseEntity.created(URI.create("/employees/" + created.get(0).id())).body(created.get(0));
         }
         return ResponseEntity.status(201).body(created);
@@ -62,5 +59,4 @@ public class EmployeeController {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
-
 }

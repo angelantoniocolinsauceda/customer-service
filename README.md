@@ -6,7 +6,7 @@ REST API for employee management. Java 17, Spring Boot 2.7.18, Spring Data JPA, 
 
 - `controller`: HTTP endpoints
 - `dto`: request and response contracts
-- `validation`: batch parsing and validation
+- `serialization`: typed JSON deserialization for one employee or a batch
 - `mapper`: entity and DTO conversion with an entity builder
 - `exception`: API error handling and custom exceptions
 - `service`: transactional business operations
