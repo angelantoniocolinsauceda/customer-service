@@ -1,6 +1,7 @@
 package com.invex.employees;
 
 import com.invex.employees.persistence.EmployeeRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,9 +31,10 @@ class EmployeeApiIntegrationTest {
     @BeforeEach void clean() { repository.deleteAll(); }
 
     @Test void createsSearchesUpdatesAndDeletesEmployee() throws Exception {
-        String location = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(EMPLOYEE))
-                .andExpect(status().isCreated()).andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.createdAt").exists()).andReturn().getResponse().getHeader("Location");
+        String response = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(EMPLOYEE))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].createdAt").exists()).andReturn().getResponse().getContentAsString();
+        String location = "/employees/" + JsonPath.read(response, "$[0].id");
         mvc.perform(get("/employees/search").param("name", "anA"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
         mvc.perform(put(location).contentType(MediaType.APPLICATION_JSON).content("{\"position\":\"Manager\"}"))
@@ -56,6 +57,11 @@ class EmployeeApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[1].firstName").value("Luis"));
+    }
+
+    @Test void rejectsEmptyBatch() throws Exception {
+        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content("[]"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test void rejectsInvalidDateAndEmptyUpdate() throws Exception {

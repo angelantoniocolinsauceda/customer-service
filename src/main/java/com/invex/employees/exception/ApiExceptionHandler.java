@@ -4,6 +4,7 @@ import com.invex.employees.domain.EmployeeConstraints;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -30,6 +31,14 @@ public class ApiExceptionHandler {
                 .collect(Collectors.toList());
         exception.getBindingResult().getGlobalErrors().stream()
                 .map(global -> global.getDefaultMessage()).forEach(details::add);
+        return error(HttpStatus.BAD_REQUEST, details);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> validation(ConstraintViolationException exception) {
+        List<String> details = exception.getConstraintViolations().stream()
+                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                .sorted().collect(Collectors.toList());
         return error(HttpStatus.BAD_REQUEST, details);
     }
 

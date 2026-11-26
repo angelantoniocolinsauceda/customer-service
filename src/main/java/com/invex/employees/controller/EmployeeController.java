@@ -1,14 +1,15 @@
 package com.invex.employees.controller;
 
-import com.invex.employees.dto.EmployeeCreateRequest;
+import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
 import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.domain.EmployeeConstraints;
 import com.invex.employees.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
-import java.net.URI;
 import java.util.List;
 import javax.validation.Valid;
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,11 +21,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
 
 @RestController
-@RequestMapping(EmployeeController.BASE_PATH)
+@Validated
+@RequestMapping("/employees")
 public class EmployeeController {
-    static final String BASE_PATH = "/employees";
     private final EmployeeService service;
 
     public EmployeeController(EmployeeService service) {
@@ -46,12 +48,10 @@ public class EmployeeController {
     @Operation(summary = "Create one employee or a batch of employees",
             description = "Accepts one JSON object or an array of up to "
                     + EmployeeConstraints.MAX_BATCH_SIZE + " objects. The batch is atomic.")
-    public ResponseEntity<?> create(@Valid @RequestBody EmployeeCreateRequest request) {
-        List<EmployeeResponse> created = service.create(request.employees());
-        if (request.single()) {
-            return ResponseEntity.created(URI.create(BASE_PATH + "/" + created.get(0).id())).body(created.get(0));
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<List<EmployeeResponse>> create(
+            @RequestBody @NotEmpty @Size(max = EmployeeConstraints.MAX_BATCH_SIZE)
+            List<@Valid EmployeeRequest> employees) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(employees));
     }
 
     @PutMapping("/{id}")

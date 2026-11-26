@@ -1,6 +1,9 @@
 spring:
   application:
     name: employee-service
+  jackson:
+    deserialization:
+      accept-single-value-as-array: true
   profiles:
     default: dev
   jpa:
