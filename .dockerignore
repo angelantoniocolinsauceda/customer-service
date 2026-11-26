@@ -1,6 +1,11 @@
 .git
+.env
+.env.example
 .idea
 src
+postman
+compose.yaml
+schema-mysql.sql
 *.md
 target/*
 !target/employee-service-0.0.1-SNAPSHOT.jar

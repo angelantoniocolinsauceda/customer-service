@@ -48,6 +48,24 @@ Batch creation accepts an array of the same objects. A single object is treated 
 
 Create a database and run [schema-mysql.sql](schema-mysql.sql). Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `API_USERNAME`, and `API_PASSWORD`. Example `DB_URL`: `jdbc:mysql://localhost:3306/employees`. The `beta` and `prod` profiles require HTTP Basic authentication for the API; `/actuator/health` remains public for monitoring. Passwords are supplied through environment variables and encoded with BCrypt in memory. The `prod` profile validates the schema and disables public OpenAPI endpoints. Serve the API over HTTPS at the gateway because Basic authentication sends reusable credentials with requests.
 
+### Docker Compose
+
+The [compose.yaml](compose.yaml) file starts MySQL and the API. MySQL initializes its schema from [schema-mysql.sql](schema-mysql.sql) on the first startup and stores data in a named volume. The default `beta` profile keeps Swagger available and requires Basic authentication.
+
+```sh
+cp .env.example .env
+# Edit .env and set local passwords.
+mvn clean package
+docker compose up --build -d
+curl http://localhost:8080/actuator/health
+curl -u employee_api:change-local-api-password http://localhost:8080/employees
+docker compose down
+```
+
+The `.env` file is ignored by Git and by the Docker build context. `docker compose down` preserves the database volume. For `prod`, set `SPRING_PROFILES_ACTIVE=prod` in `.env`; Swagger is disabled in that profile.
+
+### Standalone container
+
 ```sh
 mvn package
 docker build -t employee-service .
