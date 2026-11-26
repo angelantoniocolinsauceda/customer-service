@@ -4,13 +4,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.invex.customers.employee.dto.EmployeeRequest;
+import com.invex.customers.employee.exception.InvalidEmployeeRequestException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.validation.Validator;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class EmployeeRequestParser {
@@ -52,7 +51,7 @@ public class EmployeeRequestParser {
         }
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private InvalidEmployeeRequestException badRequest(String message) {
+        return new InvalidEmployeeRequestException(message);
     }
 }
