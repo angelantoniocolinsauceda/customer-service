@@ -15,6 +15,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -24,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +53,31 @@ class EmployeeServiceTest {
         assertEquals(List.of("Ana", "Luis"), created.stream().map(EmployeeResponse::firstName).toList());
         assertEquals(List.of("Engineer", "Manager"), created.stream().map(EmployeeResponse::position).toList());
         verify(repository).saveAll(anyList());
+    }
+
+    @Test
+    void findAllReturnsRepositoryRowsInRequestedOrder() {
+        Employee ana = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
+        Employee luis = new EmployeeMapper().toEntity(request("Luis", "Manager"));
+        when(repository.findAll(org.springframework.data.domain.Sort.by("id")))
+                .thenReturn(List.of(ana, luis));
+
+        List<EmployeeResponse> result = service.findAll();
+
+        assertEquals(List.of("Ana", "Luis"), result.stream().map(EmployeeResponse::firstName).toList());
+        verify(repository).findAll(org.springframework.data.domain.Sort.by("id"));
+    }
+
+    @Test
+    void findByIdMapsTheStoredEmployee() {
+        Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
+        when(repository.findById(7L)).thenReturn(Optional.of(employee));
+
+        EmployeeResponse result = service.findById(7L);
+
+        assertEquals("Ana", result.firstName());
+        assertEquals("Engineer", result.position());
+        verify(repository).findById(7L);
     }
 
     @Test
@@ -78,10 +106,33 @@ class EmployeeServiceTest {
         verify(repository).searchByName("ana");
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "\t"})
+    void blankSearchNeverQueriesRepository(String name) {
+        assertThrows(InvalidEmployeeRequestException.class, () -> service.search(name));
+        verifyNoInteractions(repository);
+    }
+
     @Test
-    void blankSearchNeverQueriesRepository() {
-        assertThrows(InvalidEmployeeRequestException.class, () -> service.search("   "));
-        verify(repository, never()).searchByName(anyString());
+    void searchMapsMatchingRows() {
+        Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
+        when(repository.searchByName("ana")).thenReturn(List.of(employee));
+
+        List<EmployeeResponse> result = service.search("ana");
+
+        assertEquals(1, result.size());
+        assertEquals("Ana", result.get(0).firstName());
+    }
+
+    @Test
+    void deleteRemovesTheFoundEmployee() {
+        Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
+        when(repository.findById(7L)).thenReturn(Optional.of(employee));
+
+        service.delete(7L);
+
+        verify(repository).delete(employee);
     }
 
     @Test
