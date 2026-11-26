@@ -4,6 +4,9 @@ package com.invex.employees.domain;
 public final class EmployeeConstraints {
     /** Maximum employees accepted by one POST request. */
     public static final int MAX_BATCH_SIZE = 100;
+    public static final String DEFAULT_PAGE = "0";
+    public static final String DEFAULT_PAGE_SIZE = "20";
+    public static final int MAX_PAGE_SIZE = 100;
     /** Maximum length of each given name and surname. */
     public static final int MAX_NAME_LENGTH = 100;
     /** Maximum length of the sex field. */

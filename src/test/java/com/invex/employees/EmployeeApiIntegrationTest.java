@@ -3,6 +3,7 @@ package com.invex.employees;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeePageResponse;
 import com.invex.employees.documentation.EmployeeApiExamples;
 import com.invex.employees.exception.ApiError;
 import com.invex.employees.persistence.EmployeeRepository;
@@ -100,13 +101,43 @@ class EmployeeApiIntegrationTest {
         String matchesBody = mvc.perform(get("/employees/search").param("name", "gArC"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        EmployeeResponse[] matches = mapper.readValue(matchesBody, EmployeeResponse[].class);
-        assertEquals(1, matches.length);
-        assertEquals("Ana", matches[0].firstName());
+        EmployeePageResponse matches = mapper.readValue(matchesBody, EmployeePageResponse.class);
+        assertEquals(1, matches.totalElements());
+        assertEquals("Ana", matches.content().get(0).firstName());
         String errorBody = mvc.perform(get("/employees/search").param("name", "   "))
                 .andExpect(status().isBadRequest())
                 .andReturn().getResponse().getContentAsString();
         assertEquals("name must not be blank", mapper.readValue(errorBody, ApiError.class).details().get(0));
+    }
+
+    @Test void listAndSearchReturnBoundedPagesWithStableTotals() throws Exception {
+        create(employee("Ana", "Garcia"));
+        create(employee("Ana", "Lopez"));
+        create(employee("Luis", "Lopez"));
+
+        EmployeePageResponse first = page("/employees", null, 0, 1);
+        EmployeePageResponse second = page("/employees", null, 1, 1);
+        assertEquals(3, first.totalElements());
+        assertEquals(3, first.totalPages());
+        assertEquals(1, first.content().size());
+        assertNotEquals(first.content().get(0).id(), second.content().get(0).id());
+
+        EmployeePageResponse matches = page("/employees/search", "ana", 0, 1);
+        assertEquals(2, matches.totalElements());
+        assertEquals(2, matches.totalPages());
+        assertEquals(1, matches.content().size());
+        assertEquals("Ana", matches.content().get(0).firstName());
+        assertEquals(1, page("/employees/search", "Ana Garcia", 0, 20).totalElements());
+    }
+
+    @Test void rejectsInvalidPageParameters() throws Exception {
+        mvc.perform(get("/employees").param("page", "-1")).andExpect(status().isBadRequest());
+        mvc.perform(get("/employees").param("size", "0")).andExpect(status().isBadRequest());
+        mvc.perform(get("/employees").param("size", "101")).andExpect(status().isBadRequest());
+        mvc.perform(get("/employees/search").param("name", "ana").param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/employees/search").param("name", "ana").param("size", "101"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test void invalidBatchIsRejectedAtomically() throws Exception {
@@ -115,7 +146,7 @@ class EmployeeApiIntegrationTest {
                 .andExpect(status().isBadRequest());
         String listBody = mvc.perform(get("/employees")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertEquals(0, mapper.readValue(listBody, EmployeeResponse[].class).length);
+        assertEquals(0, mapper.readValue(listBody, EmployeePageResponse.class).totalElements());
     }
 
     @Test void createsTypedBatch() throws Exception {
@@ -167,6 +198,10 @@ class EmployeeApiIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         OpenAPI contract = io.swagger.v3.core.util.Json.mapper().readValue(body, OpenAPI.class);
         assertEquals("List employees", contract.getPaths().get("/employees").getGet().getSummary());
+        assertEquals(List.of("page", "size"), contract.getPaths().get("/employees").getGet()
+                .getParameters().stream().map(parameter -> parameter.getName()).sorted().toList());
+        assertEquals(List.of("name", "page", "size"), contract.getPaths().get("/employees/search").getGet()
+                .getParameters().stream().map(parameter -> parameter.getName()).sorted().toList());
         assertEquals("Employees created", contract.getPaths().get("/employees").getPost()
                 .getResponses().get("201").getDescription());
         assertEquals("Employee deleted", contract.getPaths().get("/employees/{id}").getDelete()
@@ -190,6 +225,15 @@ class EmployeeApiIntegrationTest {
         EmployeeResponse[] created = mapper.readValue(body, EmployeeResponse[].class);
         assertEquals(1, created.length);
         return created[0];
+    }
+
+    private EmployeePageResponse page(String path, String name, int page, int size) throws Exception {
+        org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request = get(path)
+                .param("page", String.valueOf(page)).param("size", String.valueOf(size));
+        if (name != null) request.param("name", name);
+        String body = mvc.perform(request).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return mapper.readValue(body, EmployeePageResponse.class);
     }
 
     private EmployeeRequest employee(String firstName, String paternalSurname) {

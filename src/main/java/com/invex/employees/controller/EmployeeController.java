@@ -2,6 +2,7 @@ package com.invex.employees.controller;
 
 import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeePageResponse;
 import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.domain.EmployeeConstraints;
 import com.invex.employees.documentation.EmployeeApiExamples;
@@ -21,6 +22,8 @@ import com.invex.employees.exception.ApiError;
 import java.util.List;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.Max;
+import javax.validation.constraints.Min;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
@@ -49,12 +52,21 @@ public class EmployeeController {
         this.service = service;
     }
 
-    /** Returns all registered employees ordered by ID. */
+    /** Returns a page of registered employees ordered by ID. */
     @GetMapping
-    @Operation(summary = "List employees", description = "Returns every registered employee, ordered by ID.")
-    @ApiResponse(responseCode = "200", description = "Employees returned",
-            content = @Content(array = @ArraySchema(schema = @Schema(implementation = EmployeeResponse.class))))
-    public List<EmployeeResponse> findAll() { return service.findAll(); }
+    @Operation(summary = "List employees", description = "Returns a page ordered by ID. Pages start at 0; size defaults to 20 and cannot exceed 100.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Employees returned",
+                    content = @Content(schema = @Schema(implementation = EmployeePageResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid page parameters",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    public EmployeePageResponse findAll(
+            @RequestParam(defaultValue = EmployeeConstraints.DEFAULT_PAGE) @Min(0) int page,
+            @RequestParam(defaultValue = EmployeeConstraints.DEFAULT_PAGE_SIZE)
+            @Min(1) @Max(EmployeeConstraints.MAX_PAGE_SIZE) int size) {
+        return service.findAll(page, size);
+    }
 
     /** Returns the employee identified by {@code id}. */
     @GetMapping("/{id}")
@@ -76,15 +88,19 @@ public class EmployeeController {
     /** Finds employees whose full name contains the supplied text. */
     @GetMapping("/search")
     @Operation(summary = "Search employees by name",
-            description = "Case-insensitive partial match against the employee's name and surnames.")
+            description = "Case-insensitive partial match against the full name. Returns a page ordered by ID; pages start at 0 and size cannot exceed 100.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Matching employees returned",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = EmployeeResponse.class)))),
-            @ApiResponse(responseCode = "400", description = "Blank name",
+                    content = @Content(schema = @Schema(implementation = EmployeePageResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Blank name or invalid page parameters",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public List<EmployeeResponse> search(@Parameter(description = "Name fragment", example = "ana") @RequestParam String name) {
-        return service.search(name);
+    public EmployeePageResponse search(
+            @Parameter(description = "Full-name fragment", example = "ana") @RequestParam String name,
+            @RequestParam(defaultValue = EmployeeConstraints.DEFAULT_PAGE) @Min(0) int page,
+            @RequestParam(defaultValue = EmployeeConstraints.DEFAULT_PAGE_SIZE)
+            @Min(1) @Max(EmployeeConstraints.MAX_PAGE_SIZE) int size) {
+        return service.search(name, page, size);
     }
 
     /** Creates one or more employees in one transaction. */

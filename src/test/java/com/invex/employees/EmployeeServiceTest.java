@@ -3,6 +3,7 @@ package com.invex.employees;
 import com.invex.employees.domain.Employee;
 import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeePageResponse;
 import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.exception.EmployeeNotFoundException;
 import com.invex.employees.exception.InvalidEmployeeRequestException;
@@ -20,6 +21,9 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -61,13 +65,14 @@ class EmployeeServiceTest {
     void findAllReturnsRepositoryRowsInRequestedOrder() {
         Employee ana = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
         Employee luis = new EmployeeMapper().toEntity(request("Luis", "Manager"));
-        when(repository.findAll(org.springframework.data.domain.Sort.by("id")))
-                .thenReturn(List.of(ana, luis));
+        PageRequest pageable = PageRequest.of(0, 20, Sort.by("id"));
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(ana, luis), pageable, 2));
 
-        List<EmployeeResponse> result = service.findAll();
+        EmployeePageResponse result = service.findAll(0, 20);
 
-        assertEquals(List.of("Ana", "Luis"), result.stream().map(EmployeeResponse::firstName).toList());
-        verify(repository).findAll(org.springframework.data.domain.Sort.by("id"));
+        assertEquals(List.of("Ana", "Luis"), result.content().stream().map(EmployeeResponse::firstName).toList());
+        assertEquals(2, result.totalElements());
+        verify(repository).findAll(pageable);
     }
 
     @Test
@@ -101,30 +106,35 @@ class EmployeeServiceTest {
 
     @Test
     void searchTrimsNameBeforeQuerying() {
-        when(repository.searchByName("ana")).thenReturn(List.of());
+        PageRequest pageable = PageRequest.of(0, 20, Sort.by("id"));
+        when(repository.searchByName("ana", pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        assertTrue(service.search("  ana  ").isEmpty());
+        assertTrue(service.search("  ana  ", 0, 20).content().isEmpty());
 
-        verify(repository).searchByName("ana");
+        verify(repository).searchByName("ana", pageable);
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   ", "\t"})
     void blankSearchNeverQueriesRepository(String name) {
-        assertThrows(InvalidEmployeeRequestException.class, () -> service.search(name));
+        assertThrows(InvalidEmployeeRequestException.class, () -> service.search(name, 0, 20));
         verifyNoInteractions(repository);
     }
 
     @Test
     void searchMapsMatchingRows() {
         Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
-        when(repository.searchByName("ana")).thenReturn(List.of(employee));
+        PageRequest pageable = PageRequest.of(1, 2, Sort.by("id"));
+        when(repository.searchByName("ana", pageable))
+                .thenReturn(new PageImpl<>(List.of(employee), pageable, 3));
 
-        List<EmployeeResponse> result = service.search("ana");
+        EmployeePageResponse result = service.search("ana", 1, 2);
 
-        assertEquals(1, result.size());
-        assertEquals("Ana", result.get(0).firstName());
+        assertEquals(1, result.content().size());
+        assertEquals("Ana", result.content().get(0).firstName());
+        assertEquals(3, result.totalElements());
+        assertEquals(2, result.totalPages());
     }
 
     @Test

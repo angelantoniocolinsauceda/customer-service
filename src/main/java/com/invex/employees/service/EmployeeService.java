@@ -2,6 +2,7 @@ package com.invex.employees.service;
 
 import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeePageResponse;
 import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.domain.Employee;
 import com.invex.employees.exception.EmployeeNotFoundException;
@@ -11,6 +12,7 @@ import com.invex.employees.persistence.EmployeeRepository;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,17 +27,19 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> findAll() {
-        return repository.findAll(Sort.by("id")).stream().map(mapper::toResponse).collect(Collectors.toList());
+    public EmployeePageResponse findAll(int page, int size) {
+        return EmployeePageResponse.from(repository.findAll(PageRequest.of(page, size, Sort.by("id")))
+                .map(mapper::toResponse));
     }
 
     @Transactional(readOnly = true)
     public EmployeeResponse findById(String id) { return mapper.toResponse(findEntity(id)); }
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> search(String name) {
+    public EmployeePageResponse search(String name, int page, int size) {
         if (name == null || name.isBlank()) throw new InvalidEmployeeRequestException("name must not be blank");
-        return repository.searchByName(name.trim()).stream().map(mapper::toResponse).collect(Collectors.toList());
+        return EmployeePageResponse.from(repository.searchByName(name.trim(),
+                PageRequest.of(page, size, Sort.by("id"))).map(mapper::toResponse));
     }
 
     @Transactional
