@@ -6,6 +6,14 @@ import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.domain.EmployeeConstraints;
 import com.invex.employees.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import com.invex.employees.exception.ApiError;
 import java.util.List;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
@@ -26,6 +34,7 @@ import org.springframework.validation.annotation.Validated;
 @RestController
 @Validated
 @RequestMapping("/employees")
+@Tag(name = "Employees", description = "Employee registration and management")
 public class EmployeeController {
     private final EmployeeService service;
 
@@ -33,34 +42,82 @@ public class EmployeeController {
         this.service = service;
     }
 
+    /** Returns all registered employees ordered by ID. */
     @GetMapping
+    @Operation(summary = "List employees", description = "Returns every registered employee, ordered by ID.")
+    @ApiResponse(responseCode = "200", description = "Employees returned",
+            content = @Content(array = @ArraySchema(schema = @Schema(implementation = EmployeeResponse.class))))
     public List<EmployeeResponse> findAll() { return service.findAll(); }
 
+    /** Returns the employee identified by {@code id}. */
     @GetMapping("/{id}")
-    public EmployeeResponse findById(@PathVariable Long id) { return service.findById(id); }
+    @Operation(summary = "Get employee by ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Employee found",
+                    content = @Content(schema = @Schema(implementation = EmployeeResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Employee not found",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    public EmployeeResponse findById(@Parameter(description = "Employee ID", example = "1") @PathVariable Long id) {
+        return service.findById(id);
+    }
 
+    /** Finds employees whose full name contains the supplied text. */
     @GetMapping("/search")
-    public List<EmployeeResponse> search(@RequestParam String name) {
+    @Operation(summary = "Search employees by name",
+            description = "Case-insensitive partial match against the employee's name and surnames.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Matching employees returned",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = EmployeeResponse.class)))),
+            @ApiResponse(responseCode = "400", description = "Blank name",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    public List<EmployeeResponse> search(@Parameter(description = "Name fragment", example = "ana") @RequestParam String name) {
         return service.search(name);
     }
 
+    /** Creates one or more employees in one transaction. */
     @PostMapping
     @Operation(summary = "Create one employee or a batch of employees",
             description = "Accepts one JSON object or an array of up to "
-                    + EmployeeConstraints.MAX_BATCH_SIZE + " objects. The batch is atomic.")
+                    + EmployeeConstraints.MAX_BATCH_SIZE + " objects. Returns an array in both cases. The batch is atomic.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Employees created",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = EmployeeResponse.class)))),
+            @ApiResponse(responseCode = "400", description = "Invalid employee or batch",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<EmployeeResponse>> create(
             @RequestBody @NotEmpty @Size(max = EmployeeConstraints.MAX_BATCH_SIZE)
             List<@Valid EmployeeRequest> employees) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(employees));
     }
 
+    /** Replaces the supplied fields of an existing employee. */
     @PutMapping("/{id}")
-    public EmployeeResponse update(@PathVariable Long id, @Valid @RequestBody EmployeeUpdateRequest request) {
+    @Operation(summary = "Update employee", description = "Updates supplied fields; omitted fields keep their current values.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Employee updated",
+                    content = @Content(schema = @Schema(implementation = EmployeeResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid update",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Employee not found",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    public EmployeeResponse update(@Parameter(description = "Employee ID", example = "1") @PathVariable Long id,
+                                   @Valid @RequestBody EmployeeUpdateRequest request) {
         return service.update(id, request);
     }
 
+    /** Permanently deletes an employee. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @Operation(summary = "Delete employee")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Employee deleted"),
+            @ApiResponse(responseCode = "404", description = "Employee not found",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    public ResponseEntity<Void> delete(@Parameter(description = "Employee ID", example = "1") @PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }

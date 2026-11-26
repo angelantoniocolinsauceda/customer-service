@@ -70,4 +70,16 @@ class EmployeeApiIntegrationTest {
         mvc.perform(put("/employees/1").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test void publishesDocumentedOpenApiContract() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/employees'].get.summary").value("List employees"))
+                .andExpect(jsonPath("$.paths['/employees'].post.responses['201'].description")
+                        .value("Employees created"))
+                .andExpect(jsonPath("$.paths['/employees/{id}'].delete.responses['204'].description")
+                        .value("Employee deleted"))
+                .andExpect(jsonPath("$.components.schemas.EmployeeRequest.properties.birthDate.description")
+                        .value("Birth date in dd-MM-yyyy format"));
+    }
 }
