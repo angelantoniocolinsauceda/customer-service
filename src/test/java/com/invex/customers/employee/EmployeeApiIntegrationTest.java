@@ -1,0 +1,59 @@
+package com.invex.customers.employee;
+
+import com.invex.customers.employee.persistence.EmployeeRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class EmployeeApiIntegrationTest {
+    private static final String EMPLOYEE = "{\"firstName\":\"Ana\",\"paternalSurname\":\"Garcia\","
+            + "\"age\":30,\"sex\":\"FEMALE\",\"birthDate\":\"01-01-1996\","
+            + "\"position\":\"Engineer\",\"active\":true}";
+
+    @Autowired MockMvc mvc;
+    @Autowired EmployeeRepository repository;
+
+    @BeforeEach void clean() { repository.deleteAll(); }
+
+    @Test void createsSearchesUpdatesAndDeletesEmployee() throws Exception {
+        String location = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(EMPLOYEE))
+                .andExpect(status().isCreated()).andExpect(header().exists("Location"))
+                .andExpect(jsonPath("$.createdAt").exists()).andReturn().getResponse().getHeader("Location");
+        mvc.perform(get("/employees/search").param("name", "anA"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(put(location).contentType(MediaType.APPLICATION_JSON).content("{\"position\":\"Manager\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.position").value("Manager"))
+                .andExpect(jsonPath("$.firstName").value("Ana"));
+        mvc.perform(delete(location)).andExpect(status().isNoContent());
+        mvc.perform(get(location)).andExpect(status().isNotFound());
+    }
+
+    @Test void invalidBatchIsRejectedAtomically() throws Exception {
+        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                .content("[" + EMPLOYEE + ",{}]"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/employees")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test void rejectsInvalidDateAndEmptyUpdate() throws Exception {
+        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                .content(EMPLOYEE.replace("01-01-1996", "1996-01-01"))).andExpect(status().isBadRequest());
+        mvc.perform(put("/employees/1").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+}
