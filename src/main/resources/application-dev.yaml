@@ -7,7 +7,12 @@ spring:
   h2:
     console:
       enabled: true
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:db/seed-employees.sql
   jpa:
+    defer-datasource-initialization: true
     hibernate:
       ddl-auto: create-drop
 

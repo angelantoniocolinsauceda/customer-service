@@ -9,6 +9,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ./schema-mysql.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./src/main/resources/db/seed-employees.sql:/docker-entrypoint-initdb.d/002-seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u\"$${MYSQL_USER}\" -p\"$${MYSQL_PASSWORD}\" \"$${MYSQL_DATABASE}\" -e 'SELECT 1' >/dev/null 2>&1"]
       interval: 10s
