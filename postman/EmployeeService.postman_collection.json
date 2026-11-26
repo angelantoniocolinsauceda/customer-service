@@ -1,0 +1,67 @@
+{
+  "info": {
+    "name": "Employee Service",
+    "description": "Employee API smoke checks. Run requests in order; Create employee stores employeeId for later requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{apiUsername}}", "type": "string" },
+      { "key": "password", "value": "{{apiPassword}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "apiUsername", "value": "" },
+    { "key": "apiPassword", "value": "" },
+    { "key": "employeeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create employee",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-Request-ID", "value": "postman-create" }],
+        "body": { "mode": "raw", "raw": "{\"firstName\":\"Ana\",\"middleName\":\"Maria\",\"paternalSurname\":\"Garcia\",\"maternalSurname\":\"Lopez\",\"age\":30,\"sex\":\"FEMALE\",\"birthDate\":\"01-01-1996\",\"position\":\"Engineer\",\"active\":true}" },
+        "url": "{{baseUrl}}/employees"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Created', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('employeeId', pm.response.json()[0].id);"] } }]
+    },
+    {
+      "name": "List employees",
+      "request": { "method": "GET", "url": "{{baseUrl}}/employees" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('List returned', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "Get employee",
+      "request": { "method": "GET", "url": "{{baseUrl}}/employees/{{employeeId}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Employee returned', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "Search employees",
+      "request": { "method": "GET", "url": "{{baseUrl}}/employees/search?name=ana" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Search returned', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "Update employee",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"position\":\"Manager\",\"active\":false}" },
+        "url": "{{baseUrl}}/employees/{{employeeId}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Employee updated', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "Delete employee",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/employees/{{employeeId}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Employee deleted', function () { pm.response.to.have.status(204); });"] } }]
+    },
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/actuator/health", "auth": { "type": "noauth" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Service healthy', function () { pm.response.to.have.status(200); });"] } }]
+    }
+  ]
+}

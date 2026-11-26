@@ -21,7 +21,7 @@ mvn test
 mvn spring-boot:run
 ```
 
-The default `dev` profile uses an in-memory H2 database. It resets whenever the app stops. Swagger UI: `http://localhost:8080/swagger-ui.html`; OpenAPI JSON: `http://localhost:8080/v3/api-docs`; health: `http://localhost:8080/actuator/health`.
+The default `dev` profile uses an in-memory H2 database and permits local requests without credentials. It resets whenever the app stops. Swagger UI: `http://localhost:8080/swagger-ui.html`; OpenAPI JSON: `http://localhost:8080/v3/api-docs`; health: `http://localhost:8080/actuator/health`.
 
 ## API
 
@@ -46,7 +46,7 @@ Batch creation accepts an array of the same objects. A single object is treated 
 
 ## MySQL deployment
 
-Create a database and run [schema-mysql.sql](schema-mysql.sql). Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. Example `DB_URL`: `jdbc:mysql://localhost:3306/employees`. The `prod` profile validates the schema and disables public OpenAPI endpoints. Put HTTPS and authentication at the API gateway before exposing this service externally.
+Create a database and run [schema-mysql.sql](schema-mysql.sql). Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `API_USERNAME`, and `API_PASSWORD`. Example `DB_URL`: `jdbc:mysql://localhost:3306/employees`. The `beta` and `prod` profiles require HTTP Basic authentication for the API; `/actuator/health` remains public for monitoring. Passwords are supplied through environment variables and encoded with BCrypt in memory. The `prod` profile validates the schema and disables public OpenAPI endpoints. Serve the API over HTTPS at the gateway because Basic authentication sends reusable credentials with requests.
 
 ```sh
 mvn package
@@ -56,8 +56,16 @@ docker run --rm -p 8080:8080 \
   -e DB_URL='jdbc:mysql://host.docker.internal:3306/employees' \
   -e DB_USERNAME=employee_app \
   -e DB_PASSWORD=change-me \
+  -e API_USERNAME=employee_api \
+  -e API_PASSWORD=change-me-too \
   employee-service
 ```
+
+## Postman and request logs
+
+Import [EmployeeService.postman_collection.json](postman/EmployeeService.postman_collection.json) into Postman. Set `baseUrl`; for `beta` or `prod`, also set `apiUsername` and `apiPassword`. Run requests in order so the create request fills `employeeId` for later operations.
+
+Request logs include only `X-Request-ID`, `Content-Type`, and `User-Agent`. `Authorization` and cookies are not logged. Set `api.logging.headers.enabled=false` to disable header logging.
 
 ## Verification
 
