@@ -96,6 +96,10 @@ These screenshots show the `beta` environment running locally. Select an image t
 
 <a href="docs/evidence/get-employee-200.png"><img src="docs/evidence/get-employee-200.png" alt="Successful employee lookup with HTTP 200" width="900"></a>
 
+**Paginated list:** `GET /employees?page=0&size=20` returns HTTP 200 with employees inside `content`.
+
+<a href="docs/evidence/list-employees-page-0.png"><img src="docs/evidence/list-employees-page-0.png" alt="Paginated employee list with page 0, size 20, and HTTP 200" width="900"></a>
+
 **Missing employee:** `GET /employees/{id}` returns the structured HTTP 404 error for an unknown ID.
 
 <a href="docs/evidence/get-employee-404.png"><img src="docs/evidence/get-employee-404.png" alt="Structured employee-not-found response with HTTP 404" width="900"></a>
