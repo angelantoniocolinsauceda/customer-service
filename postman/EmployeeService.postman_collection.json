@@ -30,8 +30,8 @@
     },
     {
       "name": "List employees",
-      "request": { "method": "GET", "url": "{{baseUrl}}/employees" },
-      "event": [{ "listen": "test", "script": { "exec": ["pm.test('List returned', function () { pm.response.to.have.status(200); });"] } }]
+      "request": { "method": "GET", "url": "{{baseUrl}}/employees?page=0&size=20" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Page returned', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().content).to.be.an('array'); });"] } }]
     },
     {
       "name": "Get employee",
@@ -40,8 +40,8 @@
     },
     {
       "name": "Search employees",
-      "request": { "method": "GET", "url": "{{baseUrl}}/employees/search?name=ana" },
-      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Search returned', function () { pm.response.to.have.status(200); });"] } }]
+      "request": { "method": "GET", "url": "{{baseUrl}}/employees/search?name=ana&page=0&size=20" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Search page returned', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().content).to.be.an('array'); });"] } }]
     },
     {
       "name": "Update employee",
