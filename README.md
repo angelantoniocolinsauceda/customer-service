@@ -46,19 +46,18 @@ Batch creation accepts an array of the same objects. A single object is treated 
 
 ## MySQL deployment
 
-Create a database and run [schema-mysql.sql](schema-mysql.sql). Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `API_USERNAME`, and `API_PASSWORD`. Example `DB_URL`: `jdbc:mysql://localhost:3306/employees`. The `beta` and `prod` profiles require HTTP Basic authentication for the API; `/actuator/health` remains public for monitoring. Passwords are supplied through environment variables and encoded with BCrypt in memory. The `prod` profile validates the schema and disables public OpenAPI endpoints. Serve the API over HTTPS at the gateway because Basic authentication sends reusable credentials with requests.
+Create a database and run [schema-mysql.sql](schema-mysql.sql). Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `API_USERNAME`, and `API_PASSWORD`. `DB_URL` uses the form `jdbc:mysql://<host>:3306/<database>`. The `beta` and `prod` profiles require HTTP Basic authentication for the API; `/actuator/health` remains public for monitoring. Passwords are supplied through environment variables and encoded with BCrypt in memory. The `prod` profile validates the schema and disables public OpenAPI endpoints. Serve the API over HTTPS at the gateway because Basic authentication sends reusable credentials with requests.
 
 ### Docker Compose
 
-The [compose.yaml](compose.yaml) file starts MySQL and the API. MySQL initializes its schema from [schema-mysql.sql](schema-mysql.sql) on the first startup and stores data in a named volume. The default `beta` profile keeps Swagger available and requires Basic authentication.
+The [docker-compose.yml](docker-compose.yml) file starts MySQL and the API. MySQL initializes its schema from [schema-mysql.sql](schema-mysql.sql) on the first startup and stores data in a named volume. The default `beta` profile keeps Swagger available and requires Basic authentication. Compose requires the database name, usernames, and passwords to be supplied through `.env` or the environment; none are stored in the Compose file.
 
 ```sh
 cp .env.example .env
-# Edit .env and set local passwords.
+# Edit .env and fill in the database name, usernames, and passwords.
 mvn clean package
 docker compose up --build -d
 curl http://localhost:8080/actuator/health
-curl -u employee_api:change-local-api-password http://localhost:8080/employees
 docker compose down
 ```
 
@@ -66,16 +65,15 @@ The `.env` file is ignored by Git and by the Docker build context. `docker compo
 
 ### Standalone container
 
+Export `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `API_USERNAME`, and `API_PASSWORD` in the shell before running the container. Docker forwards their values without writing them into this command or the repository.
+
 ```sh
 mvn package
 docker build -t employee-service .
 docker run --rm -p 8080:8080 \
   -e SPRING_PROFILES_ACTIVE=prod \
-  -e DB_URL='jdbc:mysql://host.docker.internal:3306/employees' \
-  -e DB_USERNAME=employee_app \
-  -e DB_PASSWORD=change-me \
-  -e API_USERNAME=employee_api \
-  -e API_PASSWORD=change-me-too \
+  -e DB_URL -e DB_USERNAME -e DB_PASSWORD \
+  -e API_USERNAME -e API_PASSWORD \
   employee-service
 ```
 

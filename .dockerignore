@@ -4,7 +4,7 @@
 .idea
 src
 postman
-compose.yaml
+docker-compose.yml
 schema-mysql.sql
 *.md
 target/*
