@@ -14,7 +14,7 @@ REST API for employee management. Java 17, Spring Boot 2.7.18, Spring Data JPA, 
 
 ## Run with Docker Compose
 
-Docker Compose is the supported way to start this project. This workspace has a local `.env` file with test values. Compose reads it automatically; Git ignores it. In a fresh checkout, create `.env` with `SPRING_PROFILES_ACTIVE`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `API_USERNAME`, and `API_PASSWORD` before starting the services.
+Docker Compose is the supported way to start this project. This workspace has a local `.env` file with test values. Compose reads it automatically. In a fresh checkout, create `.env` with `SPRING_PROFILES_ACTIVE`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `API_USERNAME`, and `API_PASSWORD` before starting the services.
 
 ```sh
 docker compose config --quiet
