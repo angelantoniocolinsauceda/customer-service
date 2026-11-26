@@ -1,13 +1,15 @@
 package com.invex.employees;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.persistence.EmployeeRepository;
 import com.jayway.jsonpath.JsonPath;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,17 +27,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class EmployeeApiIntegrationTest {
-    private static final String EMPLOYEE = "{\"firstName\":\"Ana\",\"paternalSurname\":\"Garcia\","
-            + "\"age\":30,\"sex\":\"FEMALE\",\"birthDate\":\"01-01-1996\","
-            + "\"position\":\"Engineer\",\"active\":true}";
-
     @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
     @Autowired EmployeeRepository repository;
 
     @BeforeEach void clean() { repository.deleteAll(); }
 
     @Test void createPersistsEmployeeAndReturnsGeneratedFields() throws Exception {
-        String response = create(EMPLOYEE);
+        String response = create(employee("Ana", "Garcia"));
         Number id = JsonPath.read(response, "$[0].id");
 
         mvc.perform(get("/employees/{id}", id))
@@ -48,12 +47,12 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test void updateChangesOnlyProvidedFieldsAndKeepsCreationTimestamp() throws Exception {
-        String response = create(EMPLOYEE);
+        String response = create(employee("Ana", "Garcia"));
         Number id = JsonPath.read(response, "$[0].id");
         String createdAt = JsonPath.read(response, "$[0].createdAt");
 
         mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"position\":\"Manager\",\"active\":false}"))
+                .content(mapper.writeValueAsString(Map.of("position", "Manager", "active", false))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.position").value("Manager"))
                 .andExpect(jsonPath("$.active").value(false))
@@ -65,7 +64,7 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test void deleteRemovesEmployeeAndMissingIdsReturnStructured404() throws Exception {
-        Number id = JsonPath.read(create(EMPLOYEE), "$[0].id");
+        Number id = JsonPath.read(create(employee("Ana", "Garcia")), "$[0].id");
 
         mvc.perform(delete("/employees/{id}", id)).andExpect(status().isNoContent());
         mvc.perform(get("/employees/{id}", id))
@@ -76,8 +75,8 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test void searchMatchesNameCaseInsensitivelyAndExcludesOthers() throws Exception {
-        create(EMPLOYEE);
-        create(EMPLOYEE.replace("Ana", "Luis").replace("Garcia", "Lopez"));
+        create(employee("Ana", "Garcia"));
+        create(employee("Luis", "Lopez"));
 
         mvc.perform(get("/employees/search").param("name", "gArC"))
                 .andExpect(status().isOk())
@@ -90,54 +89,39 @@ class EmployeeApiIntegrationTest {
 
     @Test void invalidBatchIsRejectedAtomically() throws Exception {
         mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
-                .content("[" + EMPLOYEE + ",{}]"))
+                .content(mapper.writeValueAsString(List.of(employee("Ana", "Garcia"), Map.of()))))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/employees")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test void createsTypedBatch() throws Exception {
         mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
-                .content("[" + EMPLOYEE + "," + EMPLOYEE.replace("Ana", "Luis") + "]"))
+                .content(mapper.writeValueAsString(List.of(
+                        employee("Ana", "Garcia"), employee("Luis", "Lopez")))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[1].firstName").value("Luis"));
     }
 
     @Test void rejectsEmptyBatch() throws Exception {
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content("[]"))
+        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(List.of())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }
 
     @Test void rejectsBatchLargerThanLimitWithoutWritingRows() throws Exception {
-        String body = IntStream.range(0, 101).mapToObj(index -> EMPLOYEE)
-                .collect(Collectors.joining(",", "[", "]"));
+        String body = mapper.writeValueAsString(Collections.nCopies(101, employee("Ana", "Garcia")));
 
         mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
         org.junit.jupiter.api.Assertions.assertEquals(0, repository.count());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"1996-01-01", "32-01-1996"})
-    void rejectsInvalidDate(String date) throws Exception {
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
-                .content(EMPLOYEE.replace("01-01-1996", date))).andExpect(status().isBadRequest());
-    }
-
     @Test void rejectsEmptyUpdateBeforeLookingUpEmployee() throws Exception {
-        mvc.perform(put("/employees/999").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(put("/employees/999").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of())))
                 .andExpect(status().isBadRequest());
-    }
-
-    @Test void rejectsOutOfRangeAgeAndBlankRequiredName() throws Exception {
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
-                .content(EMPLOYEE.replace("\"age\":30", "\"age\":121")))
-                .andExpect(status().isBadRequest());
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
-                .content(EMPLOYEE.replace("\"firstName\":\"Ana\"", "\"firstName\":\" \"")))
-                .andExpect(status().isBadRequest());
-        org.junit.jupiter.api.Assertions.assertEquals(0, repository.count());
     }
 
     @Test void publishesDocumentedOpenApiContract() throws Exception {
@@ -152,10 +136,16 @@ class EmployeeApiIntegrationTest {
                         .value("Birth date in dd-MM-yyyy format"));
     }
 
-    private String create(String employeeJson) throws Exception {
-        return mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(employeeJson))
+    private String create(EmployeeRequest employee) throws Exception {
+        return mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(employee)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andReturn().getResponse().getContentAsString();
+    }
+
+    private EmployeeRequest employee(String firstName, String paternalSurname) {
+        return new EmployeeRequest(firstName, null, paternalSurname, null, 30, "FEMALE",
+                LocalDate.of(1996, 1, 1), "Engineer", true);
     }
 }

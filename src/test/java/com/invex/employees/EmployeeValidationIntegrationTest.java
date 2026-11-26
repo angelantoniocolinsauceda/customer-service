@@ -7,9 +7,8 @@ import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,7 +112,7 @@ class EmployeeValidationIntegrationTest {
                 .andExpect(jsonPath("$.details[0]").value(containsString("dd-MM-yyyy")));
 
         mvc.perform(put("/employees/1").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"birthDate\":\"1996-01-01\"}"))
+                .content(mapper.writeValueAsString(Map.of("birthDate", "1996-01-01"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details[0]").value(containsString("dd-MM-yyyy")));
     }
@@ -142,9 +141,8 @@ class EmployeeValidationIntegrationTest {
 
     @Test
     void acceptsBatchAtMaximumSize() throws Exception {
-        String employee = mapper.writeValueAsString(validEmployee());
-        String batch = IntStream.range(0, EmployeeConstraints.MAX_BATCH_SIZE)
-                .mapToObj(index -> employee).collect(Collectors.joining(",", "[", "]"));
+        String batch = mapper.writeValueAsString(
+                Collections.nCopies(EmployeeConstraints.MAX_BATCH_SIZE, validEmployee()));
 
         mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(batch))
                 .andExpect(status().isCreated());
