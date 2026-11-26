@@ -13,4 +13,4 @@ spring:
 
 logging:
   level:
-    com.invex.customers: DEBUG
+    com.invex.customers: INFO
