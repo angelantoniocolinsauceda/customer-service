@@ -3,6 +3,7 @@ package com.invex.employees;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.invex.employees.domain.EmployeeConstraints;
 import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.exception.ApiError;
 import com.invex.employees.persistence.EmployeeRepository;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -21,12 +22,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -46,11 +45,13 @@ class EmployeeValidationIntegrationTest {
         if (value == null) employee.remove(field);
         else employee.put(field, value);
 
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+        String errorBody = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(employee)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.details", hasItem(containsString(field))));
+                .andReturn().getResponse().getContentAsString();
+        ApiError error = mapper.readValue(errorBody, ApiError.class);
+        assertEquals(400, error.status());
+        assertTrue(error.details().stream().anyMatch(detail -> detail.contains(field)));
         assertEquals(0, repository.count());
     }
 
@@ -79,10 +80,12 @@ class EmployeeValidationIntegrationTest {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         Long id = mapper.readValue(created, EmployeeResponse[].class)[0].id();
 
-        mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
+        String errorBody = mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of(field, value))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details", hasItem(containsString(field))));
+                .andReturn().getResponse().getContentAsString();
+        ApiError error = mapper.readValue(errorBody, ApiError.class);
+        assertTrue(error.details().stream().anyMatch(detail -> detail.contains(field)));
         assertEquals("Engineer", repository.findById(id).orElseThrow().getPosition());
     }
 
@@ -106,15 +109,17 @@ class EmployeeValidationIntegrationTest {
     void rejectsMalformedDatesForCreateAndUpdate() throws Exception {
         Map<String, Object> employee = validEmployee();
         employee.put("birthDate", "1996-01-01");
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+        String createErrorBody = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(employee)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details[0]").value(containsString("dd-MM-yyyy")));
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(mapper.readValue(createErrorBody, ApiError.class).details().get(0).contains("dd-MM-yyyy"));
 
-        mvc.perform(put("/employees/1").contentType(MediaType.APPLICATION_JSON)
+        String updateErrorBody = mvc.perform(put("/employees/1").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("birthDate", "1996-01-01"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details[0]").value(containsString("dd-MM-yyyy")));
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(mapper.readValue(updateErrorBody, ApiError.class).details().get(0).contains("dd-MM-yyyy"));
     }
 
     @Test
@@ -131,11 +136,13 @@ class EmployeeValidationIntegrationTest {
         employee.put("position", "P".repeat(EmployeeConstraints.MAX_POSITION_LENGTH));
         employee.put("active", false);
 
-        mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+        String body = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(employee)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$[0].firstName").value("A".repeat(EmployeeConstraints.MAX_NAME_LENGTH)))
-                .andExpect(jsonPath("$[0].active").value(false));
+                .andReturn().getResponse().getContentAsString();
+        EmployeeResponse created = mapper.readValue(body, EmployeeResponse[].class)[0];
+        assertEquals("A".repeat(EmployeeConstraints.MAX_NAME_LENGTH), created.firstName());
+        assertEquals(false, created.active());
         assertEquals(1, repository.count());
     }
 
