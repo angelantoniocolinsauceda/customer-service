@@ -78,7 +78,7 @@ class EmployeeValidationIntegrationTest {
         String created = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(validEmployee())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        Long id = mapper.readValue(created, EmployeeResponse[].class)[0].id();
+        String id = mapper.readValue(created, EmployeeResponse[].class)[0].id();
 
         String errorBody = mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of(field, value))))
@@ -115,7 +115,8 @@ class EmployeeValidationIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         assertTrue(mapper.readValue(createErrorBody, ApiError.class).details().get(0).contains("dd-MM-yyyy"));
 
-        String updateErrorBody = mvc.perform(put("/employees/1").contentType(MediaType.APPLICATION_JSON)
+        String updateErrorBody = mvc.perform(put("/employees/550e8400-e29b-41d4-a716-446655440001")
+                .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("birthDate", "1996-01-01"))))
                 .andExpect(status().isBadRequest())
                 .andReturn().getResponse().getContentAsString();

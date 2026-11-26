@@ -34,6 +34,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
+    private static final String EMPLOYEE_ID = "550e8400-e29b-41d4-a716-446655440007";
+    private static final String MISSING_ID = "550e8400-e29b-41d4-a716-446655440042";
     @Mock EmployeeRepository repository;
     private EmployeeService service;
 
@@ -71,24 +73,24 @@ class EmployeeServiceTest {
     @Test
     void findByIdMapsTheStoredEmployee() {
         Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
-        when(repository.findById(7L)).thenReturn(Optional.of(employee));
+        when(repository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
 
-        EmployeeResponse result = service.findById(7L);
+        EmployeeResponse result = service.findById(EMPLOYEE_ID);
 
         assertEquals("Ana", result.firstName());
         assertEquals("Engineer", result.position());
-        verify(repository).findById(7L);
+        verify(repository).findById(EMPLOYEE_ID);
     }
 
     @Test
     void updateChangesOnlySuppliedFields() {
         Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
-        when(repository.findById(7L)).thenReturn(Optional.of(employee));
+        when(repository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
         when(repository.save(employee)).thenReturn(employee);
         EmployeeUpdateRequest update = new EmployeeUpdateRequest(null, null, null, null, null,
                 null, null, "Manager", false);
 
-        EmployeeResponse result = service.update(7L, update);
+        EmployeeResponse result = service.update(EMPLOYEE_ID, update);
 
         assertEquals("Ana", result.firstName());
         assertEquals("Garcia", result.paternalSurname());
@@ -128,21 +130,21 @@ class EmployeeServiceTest {
     @Test
     void deleteRemovesTheFoundEmployee() {
         Employee employee = new EmployeeMapper().toEntity(request("Ana", "Engineer"));
-        when(repository.findById(7L)).thenReturn(Optional.of(employee));
+        when(repository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
 
-        service.delete(7L);
+        service.delete(EMPLOYEE_ID);
 
         verify(repository).delete(employee);
     }
 
     @Test
     void missingEmployeeCannotBeUpdatedOrDeleted() {
-        when(repository.findById(42L)).thenReturn(Optional.empty());
+        when(repository.findById(MISSING_ID)).thenReturn(Optional.empty());
         EmployeeUpdateRequest update = new EmployeeUpdateRequest(null, null, null, null, null,
                 null, null, "Manager", null);
 
-        assertThrows(EmployeeNotFoundException.class, () -> service.update(42L, update));
-        assertThrows(EmployeeNotFoundException.class, () -> service.delete(42L));
+        assertThrows(EmployeeNotFoundException.class, () -> service.update(MISSING_ID, update));
+        assertThrows(EmployeeNotFoundException.class, () -> service.delete(MISSING_ID));
         verify(repository, never()).save(any(Employee.class));
     }
 

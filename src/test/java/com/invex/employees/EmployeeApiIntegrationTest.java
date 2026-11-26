@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,7 +41,8 @@ class EmployeeApiIntegrationTest {
 
     @Test void createPersistsEmployeeAndReturnsGeneratedFields() throws Exception {
         EmployeeResponse created = create(employee("Ana", "Garcia"));
-        Long id = created.id();
+        String id = created.id();
+        assertEquals(id, UUID.fromString(id).toString());
 
         String body = mvc.perform(get("/employees/{id}", id))
                 .andExpect(status().isOk())
@@ -54,7 +57,7 @@ class EmployeeApiIntegrationTest {
 
     @Test void updateChangesOnlyProvidedFieldsAndKeepsCreationTimestamp() throws Exception {
         EmployeeResponse created = create(employee("Ana", "Garcia"));
-        Long id = created.id();
+        String id = created.id();
 
         String updatedBody = mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("position", "Manager", "active", false))))
@@ -73,7 +76,7 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test void deleteRemovesEmployeeAndMissingIdsReturnStructured404() throws Exception {
-        Long id = create(employee("Ana", "Garcia")).id();
+        String id = create(employee("Ana", "Garcia")).id();
 
         mvc.perform(delete("/employees/{id}", id)).andExpect(status().isNoContent());
         String errorBody = mvc.perform(get("/employees/{id}", id))
@@ -119,6 +122,8 @@ class EmployeeApiIntegrationTest {
         EmployeeResponse[] created = mapper.readValue(body, EmployeeResponse[].class);
         assertEquals(2, created.length);
         assertEquals("Luis", created[1].firstName());
+        assertNotEquals(created[0].id(), created[1].id());
+        assertEquals(created[1].id(), UUID.fromString(created[1].id()).toString());
     }
 
     @Test void rejectsEmptyBatch() throws Exception {
@@ -138,9 +143,17 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test void rejectsEmptyUpdateBeforeLookingUpEmployee() throws Exception {
-        mvc.perform(put("/employees/999").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/employees/550e8400-e29b-41d4-a716-446655440999").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of())))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test void rejectsMalformedUuidPaths() throws Exception {
+        mvc.perform(get("/employees/not-a-uuid")).andExpect(status().isBadRequest());
+        mvc.perform(put("/employees/not-a-uuid").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("position", "Manager"))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/employees/not-a-uuid")).andExpect(status().isBadRequest());
     }
 
     @Test void publishesDocumentedOpenApiContract() throws Exception {
@@ -156,6 +169,9 @@ class EmployeeApiIntegrationTest {
         Schema<?> birthDate = (Schema<?>) contract.getComponents().getSchemas()
                 .get("EmployeeRequest").getProperties().get("birthDate");
         assertEquals("Birth date in dd-MM-yyyy format", birthDate.getDescription());
+        Schema<?> id = (Schema<?>) contract.getComponents().getSchemas()
+                .get("EmployeeResponse").getProperties().get("id");
+        assertEquals("string", id.getType());
     }
 
     private EmployeeResponse create(EmployeeRequest employee) throws Exception {
