@@ -2,8 +2,8 @@ package com.invex.employees;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.invex.employees.domain.EmployeeConstraints;
+import com.invex.employees.dto.EmployeeResponse;
 import com.invex.employees.persistence.EmployeeRepository;
-import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -77,13 +77,13 @@ class EmployeeValidationIntegrationTest {
         String created = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(validEmployee())))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        Number id = JsonPath.read(created, "$[0].id");
+        Long id = mapper.readValue(created, EmployeeResponse[].class)[0].id();
 
         mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of(field, value))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details", hasItem(containsString(field))));
-        assertEquals("Engineer", repository.findById(id.longValue()).orElseThrow().getPosition());
+        assertEquals("Engineer", repository.findById(id).orElseThrow().getPosition());
     }
 
     static Stream<Arguments> invalidUpdateFields() {

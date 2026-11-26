@@ -2,8 +2,8 @@ package com.invex.employees;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.invex.employees.dto.EmployeeRequest;
+import com.invex.employees.dto.EmployeeResponse;
 import com.invex.employees.persistence.EmployeeRepository;
-import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
@@ -34,8 +34,8 @@ class EmployeeApiIntegrationTest {
     @BeforeEach void clean() { repository.deleteAll(); }
 
     @Test void createPersistsEmployeeAndReturnsGeneratedFields() throws Exception {
-        String response = create(employee("Ana", "Garcia"));
-        Number id = JsonPath.read(response, "$[0].id");
+        EmployeeResponse created = create(employee("Ana", "Garcia"));
+        Long id = created.id();
 
         mvc.perform(get("/employees/{id}", id))
                 .andExpect(status().isOk())
@@ -47,24 +47,25 @@ class EmployeeApiIntegrationTest {
     }
 
     @Test void updateChangesOnlyProvidedFieldsAndKeepsCreationTimestamp() throws Exception {
-        String response = create(employee("Ana", "Garcia"));
-        Number id = JsonPath.read(response, "$[0].id");
-        String createdAt = JsonPath.read(response, "$[0].createdAt");
+        EmployeeResponse created = create(employee("Ana", "Garcia"));
+        Long id = created.id();
 
-        mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
+        String updatedBody = mvc.perform(put("/employees/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("position", "Manager", "active", false))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.position").value("Manager"))
                 .andExpect(jsonPath("$.active").value(false))
                 .andExpect(jsonPath("$.firstName").value("Ana"))
-                .andExpect(jsonPath("$.createdAt").value(createdAt));
+                .andReturn().getResponse().getContentAsString();
+        EmployeeResponse updated = mapper.readValue(updatedBody, EmployeeResponse.class);
+        org.junit.jupiter.api.Assertions.assertEquals(created.createdAt(), updated.createdAt());
         mvc.perform(get("/employees/{id}", id))
                 .andExpect(jsonPath("$.position").value("Manager"))
                 .andExpect(jsonPath("$.active").value(false));
     }
 
     @Test void deleteRemovesEmployeeAndMissingIdsReturnStructured404() throws Exception {
-        Number id = JsonPath.read(create(employee("Ana", "Garcia")), "$[0].id");
+        Long id = create(employee("Ana", "Garcia")).id();
 
         mvc.perform(delete("/employees/{id}", id)).andExpect(status().isNoContent());
         mvc.perform(get("/employees/{id}", id))
@@ -136,12 +137,13 @@ class EmployeeApiIntegrationTest {
                         .value("Birth date in dd-MM-yyyy format"));
     }
 
-    private String create(EmployeeRequest employee) throws Exception {
-        return mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+    private EmployeeResponse create(EmployeeRequest employee) throws Exception {
+        String body = mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(employee)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andReturn().getResponse().getContentAsString();
+        return mapper.readValue(body, EmployeeResponse[].class)[0];
     }
 
     private EmployeeRequest employee(String firstName, String paternalSurname) {
