@@ -21,7 +21,7 @@ mvn test
 mvn spring-boot:run
 ```
 
-The default `dev` profile uses an in-memory H2 database and permits local requests without credentials. It resets whenever the app stops. Swagger UI: `http://localhost:8080/swagger-ui.html`; OpenAPI JSON: `http://localhost:8080/v3/api-docs`; health: `http://localhost:8080/actuator/health`.
+The default `dev` profile uses an in-memory H2 database and permits local requests without credentials. It creates the schema and loads three example employees from [seed-employees.sql](src/main/resources/db/seed-employees.sql) on startup; the database resets whenever the app stops. Swagger UI: `http://localhost:8080/swagger-ui.html`; OpenAPI JSON: `http://localhost:8080/v3/api-docs`; health: `http://localhost:8080/actuator/health`.
 
 ## API
 
@@ -50,7 +50,7 @@ Create a database and run [schema-mysql.sql](schema-mysql.sql). Set `SPRING_PROF
 
 ### Docker Compose
 
-The [docker-compose.yml](docker-compose.yml) file starts MySQL and the API. MySQL initializes its schema from [schema-mysql.sql](schema-mysql.sql) on the first startup and stores data in a named volume. The default `beta` profile keeps Swagger available and requires Basic authentication. Compose requires the database name, usernames, and passwords to be supplied through `.env` or the environment; none are stored in the Compose file. Use a fresh database or volume for the UUID schema; an existing database with numeric IDs needs a planned migration before starting this version.
+The [docker-compose.yml](docker-compose.yml) file starts MySQL and the API. On the first startup, MySQL initializes its schema from [schema-mysql.sql](schema-mysql.sql) and inserts the same three sample employees from [seed-employees.sql](src/main/resources/db/seed-employees.sql). Data is stored in a named volume. The default `beta` profile keeps Swagger available and requires Basic authentication. Compose requires the database name, usernames, and passwords to be supplied through `.env` or the environment; none are stored in the Compose file. MySQL only runs initialization scripts when the data directory is empty. An existing database with numeric IDs needs a planned migration before starting this version.
 
 ```sh
 cp .env.example .env
