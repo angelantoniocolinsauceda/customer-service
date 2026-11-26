@@ -2,10 +2,8 @@
 .env
 .env.example
 .idea
-src
 postman
 docker-compose.yml
 schema-mysql.sql
 *.md
-target/*
-!target/employee-service-0.0.1-SNAPSHOT.jar
+target/

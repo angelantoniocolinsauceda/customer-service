@@ -55,20 +55,18 @@ The [docker-compose.yml](docker-compose.yml) file starts MySQL and the API. MySQ
 ```sh
 cp .env.example .env
 # Edit .env and fill in the database name, usernames, and passwords.
-mvn clean package
 docker compose up --build -d
 curl http://localhost:8080/actuator/health
 docker compose down
 ```
 
-The `.env` file is ignored by Git and by the Docker build context. `docker compose down` preserves the database volume. For `prod`, set `SPRING_PROFILES_ACTIVE=prod` in `.env`; Swagger is disabled in that profile.
+The `.env` file is ignored by Git and by the Docker build context. The API image runs `mvn clean verify` during the Docker build, so `docker compose up --build` stops if any test fails; no prebuilt JAR is needed. `docker compose down` preserves the database volume. For `prod`, set `SPRING_PROFILES_ACTIVE=prod` in `.env`; Swagger is disabled in that profile.
 
 ### Standalone container
 
 Export `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `API_USERNAME`, and `API_PASSWORD` in the shell before running the container. Docker forwards their values without writing them into this command or the repository.
 
 ```sh
-mvn package
 docker build -t employee-service .
 docker run --rm -p 8080:8080 \
   -e SPRING_PROFILES_ACTIVE=prod \
