@@ -1,6 +1,7 @@
 package com.invex.employees;
 
 import com.invex.employees.persistence.EmployeeRepository;
+import com.invex.employees.documentation.EmployeeApiExamples;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,7 @@ class EmployeeSeedDataTest {
     @Test
     void devProfileLoadsUuidSeedEmployees() {
         assertEquals(3, repository.count());
-        assertTrue(repository.findById("11111111-1111-4111-8111-111111111111").isPresent());
+        assertTrue(repository.findById(EmployeeApiExamples.SEEDED_EMPLOYEE_ID).isPresent());
         assertFalse(repository.findById("33333333-3333-4333-8333-333333333333").orElseThrow().getActive());
         repository.findAll().forEach(employee ->
                 assertEquals(employee.getId(), UUID.fromString(employee.getId()).toString()));

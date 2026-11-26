@@ -4,6 +4,7 @@ import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
 import com.invex.employees.dto.EmployeeUpdateRequest;
 import com.invex.employees.domain.EmployeeConstraints;
+import com.invex.employees.documentation.EmployeeApiExamples;
 import com.invex.employees.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -66,7 +67,8 @@ public class EmployeeController {
             @ApiResponse(responseCode = "404", description = "Employee not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public EmployeeResponse findById(@Parameter(description = "Employee UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+    public EmployeeResponse findById(@Parameter(description = "Employee UUID; the example exists in dev and fresh beta databases",
+            example = EmployeeApiExamples.SEEDED_EMPLOYEE_ID)
                                      @Pattern(regexp = EmployeeConstraints.UUID_PATTERN) @PathVariable String id) {
         return service.findById(id);
     }
@@ -113,7 +115,7 @@ public class EmployeeController {
             @ApiResponse(responseCode = "404", description = "Employee not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public EmployeeResponse update(@Parameter(description = "Employee UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+    public EmployeeResponse update(@Parameter(description = "Employee UUID returned by POST /employees")
                                    @Pattern(regexp = EmployeeConstraints.UUID_PATTERN) @PathVariable String id,
                                    @Valid @RequestBody EmployeeUpdateRequest request) {
         return service.update(id, request);
@@ -129,7 +131,7 @@ public class EmployeeController {
             @ApiResponse(responseCode = "404", description = "Employee not found",
                     content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
-    public ResponseEntity<Void> delete(@Parameter(description = "Employee UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+    public ResponseEntity<Void> delete(@Parameter(description = "Employee UUID returned by POST /employees")
                                        @Pattern(regexp = EmployeeConstraints.UUID_PATTERN) @PathVariable String id) {
         service.delete(id);
         return ResponseEntity.noContent().build();

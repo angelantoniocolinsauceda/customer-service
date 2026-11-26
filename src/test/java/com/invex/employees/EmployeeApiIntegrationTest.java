@@ -3,6 +3,7 @@ package com.invex.employees;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.invex.employees.dto.EmployeeRequest;
 import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.documentation.EmployeeApiExamples;
 import com.invex.employees.exception.ApiError;
 import com.invex.employees.persistence.EmployeeRepository;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -166,6 +167,9 @@ class EmployeeApiIntegrationTest {
                 .getResponses().get("201").getDescription());
         assertEquals("Employee deleted", contract.getPaths().get("/employees/{id}").getDelete()
                 .getResponses().get("204").getDescription());
+        Object getIdExample = contract.getPaths().get("/employees/{id}").getGet().getParameters().stream()
+                .filter(parameter -> "id".equals(parameter.getName())).findFirst().orElseThrow().getExample();
+        assertEquals(EmployeeApiExamples.SEEDED_EMPLOYEE_ID, getIdExample);
         Schema<?> birthDate = (Schema<?>) contract.getComponents().getSchemas()
                 .get("EmployeeRequest").getProperties().get("birthDate");
         assertEquals("Birth date in dd-MM-yyyy format", birthDate.getDescription());
