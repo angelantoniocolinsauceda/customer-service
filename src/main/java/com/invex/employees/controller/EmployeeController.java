@@ -1,10 +1,10 @@
-package com.invex.customers.employee.controller;
+package com.invex.employees.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.invex.customers.employee.dto.EmployeeResponse;
-import com.invex.customers.employee.dto.EmployeeUpdateRequest;
-import com.invex.customers.employee.service.EmployeeService;
-import com.invex.customers.employee.validation.EmployeeRequestParser;
+import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeeUpdateRequest;
+import com.invex.employees.service.EmployeeService;
+import com.invex.employees.validation.EmployeeRequestParser;
 import io.swagger.v3.oas.annotations.Operation;
 import java.net.URI;
 import java.util.List;

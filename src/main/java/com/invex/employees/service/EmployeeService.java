@@ -1,13 +1,13 @@
-package com.invex.customers.employee.service;
+package com.invex.employees.service;
 
-import com.invex.customers.employee.dto.EmployeeRequest;
-import com.invex.customers.employee.dto.EmployeeResponse;
-import com.invex.customers.employee.dto.EmployeeUpdateRequest;
-import com.invex.customers.employee.domain.Employee;
-import com.invex.customers.employee.exception.EmployeeNotFoundException;
-import com.invex.customers.employee.exception.InvalidEmployeeRequestException;
-import com.invex.customers.employee.mapper.EmployeeMapper;
-import com.invex.customers.employee.persistence.EmployeeRepository;
+import com.invex.employees.dto.EmployeeRequest;
+import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeeUpdateRequest;
+import com.invex.employees.domain.Employee;
+import com.invex.employees.exception.EmployeeNotFoundException;
+import com.invex.employees.exception.InvalidEmployeeRequestException;
+import com.invex.employees.mapper.EmployeeMapper;
+import com.invex.employees.persistence.EmployeeRepository;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;

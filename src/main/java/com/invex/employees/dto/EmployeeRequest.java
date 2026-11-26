@@ -1,4 +1,4 @@
-package com.invex.customers.employee.dto;
+package com.invex.employees.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDate;

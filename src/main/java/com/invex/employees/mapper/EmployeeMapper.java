@@ -1,9 +1,9 @@
-package com.invex.customers.employee.mapper;
+package com.invex.employees.mapper;
 
-import com.invex.customers.employee.domain.Employee;
-import com.invex.customers.employee.dto.EmployeeRequest;
-import com.invex.customers.employee.dto.EmployeeResponse;
-import com.invex.customers.employee.dto.EmployeeUpdateRequest;
+import com.invex.employees.domain.Employee;
+import com.invex.employees.dto.EmployeeRequest;
+import com.invex.employees.dto.EmployeeResponse;
+import com.invex.employees.dto.EmployeeUpdateRequest;
 import org.springframework.stereotype.Component;
 
 @Component

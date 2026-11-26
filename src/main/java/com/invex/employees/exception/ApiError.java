@@ -1,4 +1,4 @@
-package com.invex.customers.employee.exception;
+package com.invex.employees.exception;
 
 import java.time.Instant;
 import java.util.List;

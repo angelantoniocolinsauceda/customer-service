@@ -1,6 +1,6 @@
-package com.invex.customers.employee;
+package com.invex.employees;
 
-import com.invex.customers.employee.persistence.EmployeeRepository;
+import com.invex.employees.persistence.EmployeeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,10 +1,10 @@
-package com.invex.customers.employee;
+package com.invex.employees;
 
-import com.invex.customers.employee.dto.EmployeeRequest;
-import com.invex.customers.employee.exception.EmployeeNotFoundException;
-import com.invex.customers.employee.mapper.EmployeeMapper;
-import com.invex.customers.employee.persistence.EmployeeRepository;
-import com.invex.customers.employee.service.EmployeeService;
+import com.invex.employees.dto.EmployeeRequest;
+import com.invex.employees.exception.EmployeeNotFoundException;
+import com.invex.employees.mapper.EmployeeMapper;
+import com.invex.employees.persistence.EmployeeRepository;
+import com.invex.employees.service.EmployeeService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;

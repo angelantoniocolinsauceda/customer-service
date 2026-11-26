@@ -13,4 +13,4 @@ spring:
 
 logging:
   level:
-    com.invex.customers: INFO
+    com.invex.employees: INFO

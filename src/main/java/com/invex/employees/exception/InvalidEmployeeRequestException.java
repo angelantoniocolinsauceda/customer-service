@@ -1,4 +1,4 @@
-package com.invex.customers.employee.exception;
+package com.invex.employees.exception;
 
 public class InvalidEmployeeRequestException extends RuntimeException {
     public InvalidEmployeeRequestException(String message) { super(message); }

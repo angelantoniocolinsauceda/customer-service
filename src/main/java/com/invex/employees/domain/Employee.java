@@ -1,4 +1,4 @@
-package com.invex.customers.employee.domain;
+package com.invex.employees.domain;
 
 import java.time.Instant;
 import java.time.LocalDate;

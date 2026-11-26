@@ -1,10 +1,10 @@
-package com.invex.customers.employee.validation;
+package com.invex.employees.validation;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.invex.customers.employee.dto.EmployeeRequest;
-import com.invex.customers.employee.exception.InvalidEmployeeRequestException;
+import com.invex.employees.dto.EmployeeRequest;
+import com.invex.employees.exception.InvalidEmployeeRequestException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;

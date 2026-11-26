@@ -1,6 +1,6 @@
-package com.invex.customers.employee.persistence;
+package com.invex.employees.persistence;
 
-import com.invex.customers.employee.domain.Employee;
+import com.invex.employees.domain.Employee;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
