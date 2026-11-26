@@ -23,3 +23,8 @@ springdoc:
 logging:
   level:
     com.invex.employees: INFO
+
+api:
+  security:
+    username: ${API_USERNAME}
+    password: ${API_PASSWORD}
