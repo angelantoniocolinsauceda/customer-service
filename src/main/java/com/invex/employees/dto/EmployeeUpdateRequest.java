@@ -1,6 +1,7 @@
 package com.invex.employees.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.invex.employees.domain.EmployeeConstraints;
 import java.time.LocalDate;
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Max;
@@ -10,14 +11,14 @@ import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
 public record EmployeeUpdateRequest(
-        @Pattern(regexp = ".*\\S.*") @Size(max = 100) String firstName,
-        @Size(max = 100) String middleName,
-        @Pattern(regexp = ".*\\S.*") @Size(max = 100) String paternalSurname,
-        @Size(max = 100) String maternalSurname,
-        @Min(0) @Max(120) Integer age,
-        @Pattern(regexp = ".*\\S.*") @Size(max = 20) String sex,
-        @PastOrPresent @JsonFormat(pattern = "dd-MM-yyyy") LocalDate birthDate,
-        @Pattern(regexp = ".*\\S.*") @Size(max = 120) String position,
+        @Pattern(regexp = EmployeeConstraints.NON_BLANK_PATTERN) @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String firstName,
+        @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String middleName,
+        @Pattern(regexp = EmployeeConstraints.NON_BLANK_PATTERN) @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String paternalSurname,
+        @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String maternalSurname,
+        @Min(EmployeeConstraints.MIN_AGE) @Max(EmployeeConstraints.MAX_AGE) Integer age,
+        @Pattern(regexp = EmployeeConstraints.NON_BLANK_PATTERN) @Size(max = EmployeeConstraints.MAX_SEX_LENGTH) String sex,
+        @PastOrPresent @JsonFormat(pattern = EmployeeConstraints.BIRTH_DATE_PATTERN) LocalDate birthDate,
+        @Pattern(regexp = EmployeeConstraints.NON_BLANK_PATTERN) @Size(max = EmployeeConstraints.MAX_POSITION_LENGTH) String position,
         Boolean active) {
     @AssertTrue(message = "at least one field must be supplied")
     public boolean isNonEmpty() {

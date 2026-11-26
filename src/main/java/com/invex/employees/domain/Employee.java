@@ -20,21 +20,21 @@ public class Employee {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = EmployeeConstraints.MAX_NAME_LENGTH)
     private String firstName;
-    @Column(length = 100)
+    @Column(length = EmployeeConstraints.MAX_NAME_LENGTH)
     private String middleName;
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = EmployeeConstraints.MAX_NAME_LENGTH)
     private String paternalSurname;
-    @Column(length = 100)
+    @Column(length = EmployeeConstraints.MAX_NAME_LENGTH)
     private String maternalSurname;
     @Column(nullable = false)
     private Integer age;
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = EmployeeConstraints.MAX_SEX_LENGTH)
     private String sex;
     @Column(nullable = false)
     private LocalDate birthDate;
-    @Column(nullable = false, length = 120)
+    @Column(nullable = false, length = EmployeeConstraints.MAX_POSITION_LENGTH)
     private String position;
     @CreatedDate
     @Column(nullable = false, updatable = false)

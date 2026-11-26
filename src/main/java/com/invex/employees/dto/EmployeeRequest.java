@@ -1,6 +1,7 @@
 package com.invex.employees.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.invex.employees.domain.EmployeeConstraints;
 import java.time.LocalDate;
 import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
@@ -10,12 +11,12 @@ import javax.validation.constraints.PastOrPresent;
 import javax.validation.constraints.Size;
 
 public record EmployeeRequest(
-        @NotBlank @Size(max = 100) String firstName,
-        @Size(max = 100) String middleName,
-        @NotBlank @Size(max = 100) String paternalSurname,
-        @Size(max = 100) String maternalSurname,
-        @NotNull @Min(0) @Max(120) Integer age,
-        @NotBlank @Size(max = 20) String sex,
-        @NotNull @PastOrPresent @JsonFormat(pattern = "dd-MM-yyyy") LocalDate birthDate,
-        @NotBlank @Size(max = 120) String position,
+        @NotBlank @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String firstName,
+        @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String middleName,
+        @NotBlank @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String paternalSurname,
+        @Size(max = EmployeeConstraints.MAX_NAME_LENGTH) String maternalSurname,
+        @NotNull @Min(EmployeeConstraints.MIN_AGE) @Max(EmployeeConstraints.MAX_AGE) Integer age,
+        @NotBlank @Size(max = EmployeeConstraints.MAX_SEX_LENGTH) String sex,
+        @NotNull @PastOrPresent @JsonFormat(pattern = EmployeeConstraints.BIRTH_DATE_PATTERN) LocalDate birthDate,
+        @NotBlank @Size(max = EmployeeConstraints.MAX_POSITION_LENGTH) String position,
         @NotNull Boolean active) { }

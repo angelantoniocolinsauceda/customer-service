@@ -1,5 +1,6 @@
 package com.invex.employees.exception;
 
+import com.invex.employees.domain.EmployeeConstraints;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,7 +35,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> malformedBody() {
-        return error(HttpStatus.BAD_REQUEST, List.of("Malformed JSON or invalid date; expected dd-MM-yyyy"));
+        return error(HttpStatus.BAD_REQUEST, List.of("Malformed JSON or invalid date; expected "
+                + EmployeeConstraints.BIRTH_DATE_PATTERN));
     }
 
     private ResponseEntity<ApiError> error(HttpStatus status, List<String> details) {
