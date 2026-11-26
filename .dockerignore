@@ -1,0 +1,6 @@
+.git
+.idea
+src
+*.md
+target/*
+!target/employee-service-0.0.1-SNAPSHOT.jar
