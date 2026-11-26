@@ -61,4 +61,4 @@ docker run --rm -p 8080:8080 \
 
 ## Verification
 
-`mvn verify` runs unit and HTTP integration tests. The CI workflow repeats this on pushes and pull requests. For manual evidence, run the app and capture the Swagger UI plus the example `curl` response and `/actuator/health` response.
+`mvn verify` runs Mockito unit tests for service decisions and MockMvc integration tests against H2. The integration tests verify persisted data, partial updates, search, deletion, validation errors, batch limits, atomic rejection, and the published OpenAPI contract. The CI workflow repeats this on pushes and pull requests. For manual evidence, run the app and capture the Swagger UI plus the example `curl` response and `/actuator/health` response.
